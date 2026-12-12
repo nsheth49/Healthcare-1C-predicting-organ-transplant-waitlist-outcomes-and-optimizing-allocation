@@ -4,3 +4,16 @@ jupyterlab==4.6.6
 lifelines>=0.29.0
 streamlit>=1.50,<2
 plotly>=5.24,<8
+ipykernel
+imbalanced-learn
+ipython
+joblib
+lifelines
+threadpoolctl
+pandas
+matplotlib
+numpy
+scipy
+seaborn
+scikit-learn
+threadpoolctl

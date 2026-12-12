@@ -1,79 +1,82 @@
-# Predicting Organ Transplant Waitlist Outcomes & Optimizing Allocation
+# Local Setup and Notebook Run Guide
 
-**Healthcare 1C · Break Through Tech AI Studio · Fall 2026**
+This supplemental guide explains how to set up the current repository and run its notebooks on your own computer. It is separate from the root [README](README.md), which remains unchanged.
 
-A collaborative research project exploring kidney transplant waitlist risk, model interpretability, and allocation patterns. The challenge is described in the [project overview](Challenge-Project-Overview.md), which introduces MediMate Foundation and the project's broader classification, survival-analysis, and fairness goals.
+> **Research use only.** This project is not a clinical decision-support system. Its outputs are not medical advice and must not be used to make decisions about individual patients or organ allocation.
 
-## Objectives and current scope
+## Repository contents
 
-- Predict adverse waitlist outcomes and compare interpretable logistic regression with Random Forest baselines.
-- Assess probability calibration and the tradeoff between missed adverse outcomes and false alarms.
-- Develop explainability and subgroup evaluation, and work toward the broader time-to-transplant objective.
-
-The committed artifacts currently document classification baselines and exploratory evaluation. Completed survival modeling, clinical deployment, and a validated fairness assessment are not established by these artifacts. This is research software, not a clinical decision system.
-
-## Repository guide
-
-| Location | Purpose |
+| Path | Purpose |
 | --- | --- |
-| [Project overview](Challenge-Project-Overview.md) | Challenge context, milestones, and broader objectives |
-| [Data guide](data/README.md) and [data dictionary](data/data_dictionary.md) | Data access, field meanings, and handling guidance |
-| [Preprocessing notebook](notebooks/Healthcare1C.ipynb) | Exploration, date checks, feature engineering, and preprocessing |
-| [Model documentation](models/README.md) | Training design, artifact input contract, results, and limitations |
-| [Notebooks](notebooks/) | Logistic regression, Random Forest, calibration, baseline evaluation, and feature explanations |
-| [Issue #20 outputs](outputs/issue_20/) | Aggregate threshold tables, calibration curves, and decile-lift results |
+| [`notebooks/`](notebooks/) | Data preparation, model training, evaluation, and analysis notebooks |
+| [`processed_output/`](processed_output/) | Processed feature, target, and dataset metadata files used by the modeling notebooks |
+| [`models/`](models/) | Saved model artifacts, metadata, cross-validation results, and model-specific notes |
+| [`scripts/`](scripts/) | Optional command-line analysis scripts |
+| [`data/README.md`](data/README.md) | Data access, storage, and handling guidance |
+| [`data/data_dictionary.md`](data/data_dictionary.md) | Dataset field definitions |
+| [`requirements.txt`](requirements.txt) | Python dependencies for notebooks and scripts |
+| [`models/requirements.txt`](models/requirements.txt) | Pinned core scientific Python dependencies |
 
-## Data exploration and methodology
+## Prerequisites
 
-The challenge overview describes a restricted OPTN kidney waitlist extract with 494,862 listing-level records and 38 columns. Access and reuse must follow the [data guide](data/README.md); public repository availability does not establish permission to redistribute patient-level information.
+- Python 3.13 is recommended; the saved model metadata was produced with Python 3.13.7.
+- Git.
+- Authorized access to the restricted source dataset if you intend to rerun preprocessing.
 
-The committed processed-model metadata describes **439,887 rows, 51 numeric features, and 17,587 positive outcomes (approximately 4%)**. These are different stages of the workflow, so their row counts and endpoint rates should not be treated as interchangeable. The processed target and its provenance should be checked against the source documentation before interpreting results.
+The raw source data is not included in the repository. Read [`data/README.md`](data/README.md) and follow the approved access process before obtaining or using it.
 
-The preprocessing notebook documents 59 records with an end date before the listing date and 790 internally consistent same-day outcomes. It also explores missingness, clinical features available at listing, and transformations. See the notebook and data dictionary for the actual decisions.
+## Set up a local environment
 
-### Classification baselines
+Clone the repository and change into its root directory:
 
-- **Baseline A:** 30 predictors after demographic exclusions.
-- **Baseline B:** all 51 processed predictors, including demographic features.
-- **Split:** stratified 80/20 train/test split, random seed 42.
-- **Logistic regression:** 200 hyperparameter candidates, five-fold training cross-validation, selection by average precision. A scaler is fitted inside the training pipeline.
-- **Random Forest:** eight candidates with three-fold training cross-validation, selected by average precision; separate A and B training notebooks and metadata.
-- **Threshold evaluation:** the logistic-regression calibration notebook generates training out-of-fold probabilities, selects exploratory F1-based cutoffs, and reports held-out performance, calibration, and top-decile lift.
+```shell
+git clone https://github.com/adetola-adediran/Healthcare-1C-predicting-organ-transplant-waitlist-outcomes-and-optimizing-allocation.git
+cd Healthcare-1C-predicting-organ-transplant-waitlist-outcomes-and-optimizing-allocation
+```
 
-Including or excluding demographics alone does not establish fairness. Upstream imputation and scaling provenance is incomplete, and patient identifiers are unavailable for grouped validation. These limitations are detailed in [models/README.md](models/README.md).
+### Windows PowerShell
 
-## Recorded results and key findings
+```powershell
+py -3.13 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
 
-### Logistic regression baseline ranking
+### macOS or Linux
 
-| Metric | Baseline A | Baseline B |
-| --- | ---: | ---: |
-| Held-out average precision | 0.080930 | 0.085460 |
-| Held-out ROC AUC | 0.677869 | 0.683379 |
-| Adverse-class recall at 0.50 | 0.000000 | 0.000000 |
+```shell
+python3.13 -m venv .venv
+source .venv/bin/activate
+```
 
-Source: [model documentation](models/README.md). At the default cutoff, both models miss all 3,517 adverse outcomes in the test set. Approximately 96% accuracy therefore reflects the majority class rather than useful adverse-event detection.
+With the virtual environment active, install the repository dependencies and register its Python kernel:
 
-### Exploratory logistic regression thresholds
+```shell
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+python -m ipykernel install --user --name healthcare-1c --display-name "Python (Healthcare 1C)"
+jupyter lab
+```
 
-| Baseline | Cutoff | Recall | Precision | F1 |
-| --- | ---: | ---: | ---: | ---: |
-| A | 0.06 | 0.3287 | 0.0860 | 0.1363 |
-| B | 0.07 | 0.2374 | 0.1020 | 0.1427 |
+In JupyterLab, select **Python (Healthcare 1C)** as the notebook kernel. In VS Code, select the `.venv` Python interpreter and use it as the notebook kernel.
 
-Source: [saved threshold results](outputs/issue_20/selected_threshold_test_results.csv). Lower thresholds recover more adverse cases at the cost of many false positives. These recorded thresholds are exploratory, are not clinical recommendations, and must not be retuned against the reported held-out test results.
+## Data setup and privacy
 
-The Random Forest Baseline B documentation reports held-out average precision **0.107480** and ROC AUC **0.700067**, while recall remains zero at the default 0.50 cutoff. Random Forest calibration and cost-sensitive cutoff analysis remain tracked in [Issue #39](https://github.com/Break-Through-Tech/Healthcare-1C-predicting-organ-transplant-waitlist-outcomes-and-optimizing-allocation/issues/39).
+The processed feature and target files in [`processed_output/`](processed_output/) are included in the repository. You can use them to train and evaluate the models without obtaining the restricted raw data.
 
-### Evaluation figures
+If you need to rerun preprocessing:
 
-![Logistic regression calibration curves](outputs/issue_20/calibration_curves.png)
+1. Follow the access and storage directions in [`data/README.md`](data/README.md).
+2. The current preprocessing notebook searches for `data/kidney_waitlist_analytic.csv.gz`, while the data guide recommends storing restricted files in `data/restricted/`. The notebook does not currently discover that recommended location automatically.
+3. Do not copy restricted data to an unapproved or unignored location just to satisfy the notebook. Before running it, configure the notebook's local input-path/root-discovery code to read from the approved secure location. Do not commit raw or patient-level data.
+4. The preprocessing notebook sets `REBUILD = False` by default. Existing processed files are therefore preserved. Set it to `True` only when you intentionally want to regenerate them.
 
-![Exploratory logistic regression threshold comparison](outputs/issue_20/threshold_comparison.png)
+## Run the notebooks
 
-[Decile-lift table](outputs/issue_20/decile_lift_results.csv) · [Baseline A threshold sweep](outputs/issue_20/baseline_a_threshold_cv.csv) · [Baseline B threshold sweep](outputs/issue_20/baseline_b_threshold_cv.csv)
+Open notebooks from the repository root, choose the environment kernel above, and use **Restart Kernel and Run All** for each notebook. Follow this sequence so required artifacts exist before downstream analysis.
 
-## Local setup and reproduction guide
+### 1. Prepare data (optional when using the checked-in processed files)
+
+- [Data exploration and preprocessing](<notebooks/data exploration_and_preprocessing.ipynb>)
 
 ### MediMate presentation dashboard
 
@@ -110,60 +113,60 @@ $env:PYTHONPATH = '\\?\' + (Get-Location).Path + '\.venv\Lib\site-packages'
 ```
 
 These instructions describe the committed notebook workflow. A clean-environment execution of the full workflow has not been verified as part of this documentation update.
+Run this only if you have authorized raw data and have resolved the input-path note above. It writes processed features, targets, and dataset metadata to `processed_output/`.
 
-1. Clone the repository and enter its root directory:
+### 2. Train or reuse the baseline models
 
-   ```bash
-   git clone https://github.com/Break-Through-Tech/Healthcare-1C-predicting-organ-transplant-waitlist-outcomes-and-optimizing-allocation.git
-   cd Healthcare-1C-predicting-organ-transplant-waitlist-outcomes-and-optimizing-allocation
-   python -m venv .venv
-   ```
+Run the four training notebooks if you want to reproduce training:
 
-2. Activate the environment: `source .venv/bin/activate` on macOS/Linux, or `.venv\Scripts\activate` on Windows. Install the model dependencies and notebook interface:
+- [Logistic regression Baseline A](<notebooks/logistic_regression_modeling_Baseline A.ipynb>)
+- [Logistic regression Baseline B](<notebooks/logistic_regression_modeling_Baseline B.ipynb>)
+- [Random forest Baseline A](notebooks/random_forest_modeling_Baseline_A.ipynb)
+- [Random forest Baseline B](notebooks/random_forest_modeling_Baseline_B.ipynb)
 
-   ```bash
-   python -m pip install -r models/requirements.txt
-   python -m pip install jupyterlab
-   jupyter lab
-   ```
+Training saves model files, metadata, and cross-validation results in `models/`. The repository already contains these artifacts, so you can skip retraining when you only want to run the evaluation and explanation notebooks. Retraining can take a while, especially for the random-forest searches.
 
    Use `models/requirements.txt` for the model workflow or `app/requirements.txt` for the frontend. The root requirements additionally include notebook tools. The feature-importance notebook needs `shap`; the upstream preprocessing notebook imports `imbalanced-learn` and Google Colab-specific functionality. Recorded versions may require a compatible Python environment; consult model metadata if package resolution fails.
+### 3. Evaluate and explain the models
 
-3. Follow [data/README.md](data/README.md) to obtain authorized source data. For the existing classification workflow, ensure the approved processed files `X_processed.csv`, `y_processed.csv`, and `dataset_metadata.json` are available in `processed_output/`. Keep row indices and feature order intact. Do not add restricted raw data or individual predictions to new commits.
+After confirming the processed files and model artifacts are available, run the notebooks you need:
 
-4. For training, open and run each notebook from top to bottom:
-   - [Logistic regression A](notebooks/logistic_regression_training_Baseline%20A.ipynb)
-   - [Logistic regression B](notebooks/logistic_regression_training_Baseline%20B.ipynb)
-   - [Random Forest A](notebooks/random_forest_training_Baseline_A.ipynb)
-   - [Random Forest B](notebooks/random_forest_training_Baseline_B.ipynb)
+- [Logistic regression evaluation](notebooks/logistic_regression_evaluation.ipynb)
+- [Random forest evaluation](notebooks/random_forest_evaluation.ipynb)
+- [Logistic regression calibration and threshold optimization](notebooks/logistic_regression_calibration_and_threshold_optimization.ipynb)
+- [Logistic regression feature importance](notebooks/logistic_regression_feature_importance.ipynb)
+- [Random forest explainability](notebooks/random_forest_explainability.ipynb)
 
-   The notebooks discover the repository root and validate processed data. Training writes fitted models, metadata, and cross-validation results to `models/`. Random Forest fitted pickle artifacts are not currently present in the main-branch file listing and must be produced by training before use.
+### 4. Optional model comparison and survival analysis
 
-5. For calibration and threshold evaluation, open [model_calibration_threshold_analysis.ipynb](notebooks/model_calibration_threshold_analysis.ipynb). Its data directory is `ROOT / "processed_output"`, matching this repository's folder layout. Load the trusted logistic-regression artifacts, run all cells in order, and inspect the aggregate outputs in `outputs/issue_20/`.
+- [Model comparison, fairness, and winning decision](notebooks/model_comparison_fairness_winning_decision.ipynb)
 
-6. Review recall, precision, confusion matrices, average precision, calibration, and lift together. Compare the metadata's source hashes and split settings before comparing different artifact revisions. Pass processed features directly to the saved logistic-regression pipeline without applying another scaler.
+This notebook also requires `processed_output/survival_outcomes.csv`. That file is not tracked in the repository and is not produced by the current preprocessing notebook, so this analysis is not runnable from a fresh clone unless you obtain or create that input separately.
 
-### User and interface guide
+## Optional command-line evaluation
 
 The project includes Jupyter notebooks, fitted scikit-learn models, and the local MediMate Streamlit demonstration described above. The model input contract and loading example are in [models/README.md](models/README.md). Saved model metadata defines the exact feature order and positive class. Raw patient records cannot be passed directly to the processed-feature models.
+Run scripts from the repository root after installing the dependencies and ensuring their required model artifacts are available. For example:
 
-A separately approved synthetic sample dataset is not currently documented; public readers can inspect aggregate CSVs, notebook outputs, and figures without reproducing restricted records. The team should add a clearly labeled, non-patient sample for interface testing when approved.
+```shell
+python scripts/issue39_random_forest_evaluation.py --repo-root . --fn-cost 10 --fp-cost 1 --calibration sigmoid
+```
 
-## Individual contributions
+See [`scripts/README.md`](scripts/README.md) for script-specific arguments and outputs.
 
-This work is collaborative. The [commit history](https://github.com/Break-Through-Tech/Healthcare-1C-predicting-organ-transplant-waitlist-outcomes-and-optimizing-allocation/commits/main/) and linked issues preserve authorship and task ownership.
+## Outputs
 
-**Danielle Nyame ([@dnyame1](https://github.com/dnyame1))** completed the calibration, threshold, and decile-lift task tracked in [Issue #20](https://github.com/Break-Through-Tech/Healthcare-1C-predicting-organ-transplant-waitlist-outcomes-and-optimizing-allocation/issues/20), with the associated notebook and aggregate outputs linked above. Her assigned follow-up is Random Forest calibration, cost-sensitive threshold sweeps, and lift analysis in Issue #39; that follow-up remains open. This contribution summary is not a complete team roster.
+- `processed_output/`: processed feature and target data plus dataset metadata.
+- `models/`: saved estimators, model metadata, and cross-validation results.
+- `outputs/`: figures and tables generated by analysis notebooks and scripts.
 
-## Next steps and limitations
+Notebook outputs are reproducible only when the required inputs, environment, and execution order are consistent. Review each notebook's cells and output paths before overwriting existing results.
 
-- Complete Random Forest calibration and cost-sensitive operating-point evaluation.
-- Validate preprocessing provenance, avoid leakage, and establish patient-group or temporal evaluation where possible.
-- Audit subgroup performance with uncertainty estimates; do not infer fairness from demographic exclusion.
-- Complete and document survival-analysis endpoints, censoring, and competing outcomes.
-- Consolidate notebook paths and dependencies and verify a clean-environment reproduction.
-- Add an approved synthetic example dataset and a complete team contribution table.
+## Important limitations
 
-## Acknowledgements and reuse
+- The source data is restricted. Do not commit, publish, or share raw or patient-level data or results that could identify individuals.
+- Model metrics and subgroup analyses are exploratory and do not establish clinical validity, fairness, or readiness for deployment.
+- Threshold selection and model comparisons depend on the evaluation design described in the notebooks; a reported score should not be interpreted as evidence that the model is suitable for clinical use.
+- Saved artifacts are research outputs. Validate data provenance, preprocessing, and model performance independently before drawing conclusions.
 
-Developed through Break Through Tech AI Studio with the Healthcare 1C team and challenge guidance described in the project overview. No software license is declared here; data access and reuse remain governed by the applicable source terms. License selection requires the project team's and advisor's review.
+For project background and implementation details, see [`models/README.md`](models/README.md) and [`Challenge-Project-Overview.md`](Challenge-Project-Overview.md).
